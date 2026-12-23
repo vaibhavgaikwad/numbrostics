@@ -1,155 +1,659 @@
-<script>
-  const CHALDEAN = {
-    A:1, I:1, J:1, Q:1, Y:1,
-    B:2, K:2, R:2,
-    C:3, G:3, L:3, S:3,
-    D:4, M:4, T:4,
-    E:5, H:5, N:5, X:5,
-    U:6, V:6, W:6,
-    O:7, Z:7,
-    F:8, P:8
-  };
-
-  const PLANETS = {
-    1: { name: 'Sun (Surya)', color: 'Orange / Gold', hex: '#f59e0b' },
-    2: { name: 'Moon (Chandra)', color: 'White / Silver', hex: '#e2e8f0' },
-    3: { name: 'Jupiter (Guru)', color: 'Yellow / Cream', hex: '#eab308' },
-    4: { name: 'Rahu (Uranus)', color: 'Light Blue / Grey', hex: '#60a5fa' },
-    5: { name: 'Mercury (Budh)', color: 'Green', hex: '#10b981' },
-    6: { name: 'Venus (Shukra)', color: 'White / Pink', hex: '#f472b6' },
-    7: { name: 'Ketu (Neptune)', color: 'Light Green / Grey', hex: '#94a3b8' },
-    8: { name: 'Saturn (Shani)', color: 'Dark Blue / Black', hex: '#3b82f6' },
-    9: { name: 'Mars (Mangal)', color: 'Red / Maroon', hex: '#ef4444' }
-  };
-
-  const FRIENDS = {
-    1: { friends: [1,2,3,5,9], neutral: [4,7], enemies: [6,8] },
-    2: { friends: [1,2,3,5], neutral: [6,7,8,9], enemies: [4] },
-    3: { friends: [1,2,3,5,7,9], neutral: [4,8], enemies: [6] },
-    4: { friends: [1,5,6,7,8], neutral: [3,9], enemies: [2] },
-    5: { friends: [1,2,3,5,6,7,8,9], neutral: [4], enemies: [] },
-    6: { friends: [1,4,5,6,7,8], neutral: [9], enemies: [2,3] },
-    7: { friends: [1,3,4,5,6], neutral: [2,8,9], enemies: [] },
-    8: { friends: [3,4,5,6,7], neutral: [8], enemies: [1,2,9] },
-    9: { friends: [1,2,3,5], neutral: [6,7,9], enemies: [4,8] }
-  };
-
-  let currentDriver = 2;
-  let currentConductor = 6;
-
-  function reduceDigit(n) {
-    let num = Math.abs(Number(n) || 0);
-    while (num > 9) {
-      num = String(num).split('').reduce((a, b) => a + Number(b), 0);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lo Shu Grid & Chaldean Numerology Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
     }
-    return num || 1;
-  }
 
-  function calcChaldean(str) {
-    const clean = String(str || '').toUpperCase().replace(/[^A-Z]/g, '');
-    const letters = [];
-    let total = 0;
-    for (const ch of clean) {
-      const val = CHALDEAN[ch] || 0;
-      total += val;
-      letters.push({ ch, val });
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
     }
-    return { clean, letters, total, single: total ? reduceDigit(total) : 0 };
-  }
 
-  function relationLabel(a, b) {
-    const rule = FRIENDS[a] || FRIENDS[5];
-    if (rule.friends.includes(b)) return { text: 'Friendly', cls: 'green' };
-    if (rule.enemies.includes(b)) return { text: 'Challenging', cls: 'red' };
-    return { text: 'Neutral', cls: 'amber' };
-  }
+    .container { max-width: 1120px; margin: 0 auto; }
 
-  function loadSample(n) {
-    const nameEl = document.getElementById('fullName');
-    const dobEl = document.getElementById('dob');
-    const genderEl = document.getElementById('gender');
-    if (!nameEl || !dobEl || !genderEl) return;
-
-    if (n === 1) {
-      nameEl.value = 'Vaibhav Gaikwad';
-      dobEl.value = '1987-12-20';
-      genderEl.value = 'male';
-    } else {
-      nameEl.value = 'Yatharth Gaikwad';
-      dobEl.value = '2026-11-21';
-      genderEl.value = 'male';
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
-    analyze();
-  }
+    header h1 { font-size: 1.6rem; color: #fff; }
+    header p { color: var(--muted); font-size: 0.92rem; }
 
-  function updateTestName() {
-    const el = document.getElementById('testName');
-    const out = document.getElementById('testNameResult');
-    if (!el || !out) return;
-    const d = calcChaldean(el.value);
-    if (!d.single) {
-      out.textContent = 'Enter letters to test compound & single Chaldean numbers.';
-      return;
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: opacity 0.2s;
     }
-    const rD = relationLabel(d.single, currentDriver);
-    const rC = relationLabel(d.single, currentConductor);
-    out.innerHTML =
-      `Test Total: <strong>${d.total}</strong> → Single: <strong>${d.single}</strong> ` +
-      `<span class="badge ${rD.cls}">Driver: ${rD.text}</span> ` +
-      `<span class="badge ${rC.cls}">Conductor: ${rC.text}</span>`;
-  }
+    button:hover { opacity: 0.9; }
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
 
-  function analyze() {
-    const results = document.getElementById('results');
-    if (!results) return;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+      color: var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h3 { font-size: 1rem; margin: 12px 0 6px; color: #fff; }
 
-    try {
-      const fullName = (document.getElementById('fullName')?.value || '').trim();
-      const dobVal = document.getElementById('dob')?.value || '';
-      const gender = document.getElementById('gender')?.value || 'male';
-      if (!dobVal) {
-        results.innerHTML = '<div class="card"><p>Please select a valid Date of Birth.</p></div>';
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .num { font-size: 1.9rem; font-weight: 700; color: var(--accent); }
+    .kpi .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi .sub { font-size: 0.82rem; color: var(--blue); margin-top: 2px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    .loshu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 340px;
+      margin: 0 auto 12px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+    }
+    .cell.present { border-color: var(--green); background: var(--green-soft); }
+    .cell.missing { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.06); }
+    .cell .digits { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .cell.missing .digits { color: #64748b; font-size: 1.1rem; }
+    .cell .planet { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin: 2px 3px 2px 0;
+    }
+    .badge.green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .badge.amber { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(245,158,11,0.3); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(56,189,248,0.3); }
+
+    .trait-box {
+      background: var(--card-2);
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .trait-box h4 { color: var(--accent); font-size: 0.92rem; margin-bottom: 4px; }
+    .trait-box p { font-size: 0.9rem; color: var(--text); }
+
+    .letter-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .letter-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-width: 34px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+    .letter-box .ch { font-weight: 700; font-size: 0.95rem; }
+    .letter-box .val { font-size: 0.75rem; color: var(--accent); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; background: var(--card-2); }
+
+    .color-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      .no-print { display: none !important; }
+      .card, .kpi, .cell, .trait-box, .letter-box {
+        background: #fff !important;
+        color: #111 !important;
+        border-color: #ccc !important;
+      }
+      header h1, .card h2, .kpi .num, .cell .digits, .trait-box h4 { color: #111 !important; }
+      p, td, th, .cell .planet { color: #333 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Lo Shu Grid & Chaldean Numerology Studio</h1>
+        <p>Birth-date characteristics, Vedic planetary friendships, name matching & prioritized remedies</p>
+      </div>
+      <div class="btn-row no-print">
+        <button type="button" class="secondary" id="sample1Btn">Sample 1</button>
+        <button type="button" class="secondary" id="sample2Btn">Sample 2</button>
+        <button type="button" id="printBtn">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <div class="card no-print">
+      <div class="form-grid">
+        <div>
+          <label for="fullName">Full Name (for Chaldean analysis)</label>
+          <input id="fullName" type="text" placeholder="e.g. Aarav Sharma" value="Vaibhav Gaikwad" />
+        </div>
+        <div>
+          <label for="dob">Date of Birth</label>
+          <input id="dob" type="date" value="1987-12-20" />
+        </div>
+        <div>
+          <label for="gender">Gender (for Kua Number)</label>
+          <select id="gender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <button type="button" id="analyzeBtn" style="width:100%">Analyze Chart</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const CHALDEAN = {
+      A:1, I:1, J:1, Q:1, Y:1,
+      B:2, K:2, R:2,
+      C:3, G:3, L:3, S:3,
+      D:4, M:4, T:4,
+      E:5, H:5, N:5, X:5,
+      U:6, V:6, W:6,
+      O:7, Z:7,
+      F:8, P:8
+    };
+
+    const PLANETS = {
+      1: { name: 'Sun (Surya)', color: 'Orange / Gold', hex: '#f59e0b', element: 'Water', dir: 'North' },
+      2: { name: 'Moon (Chandra)', color: 'White / Silver', hex: '#e2e8f0', element: 'Earth', dir: 'South-West' },
+      3: { name: 'Jupiter (Guru)', color: 'Yellow / Cream', hex: '#eab308', element: 'Wood', dir: 'East' },
+      4: { name: 'Rahu (Uranus)', color: 'Light Blue / Grey', hex: '#60a5fa', element: 'Wood', dir: 'South-East' },
+      5: { name: 'Mercury (Budh)', color: 'Green', hex: '#10b981', element: 'Earth', dir: 'Center' },
+      6: { name: 'Venus (Shukra)', color: 'White / Pink', hex: '#f472b6', element: 'Metal', dir: 'North-West' },
+      7: { name: 'Ketu (Neptune)', color: 'Light Green / Grey', hex: '#94a3b8', element: 'Metal', dir: 'West' },
+      8: { name: 'Saturn (Shani)', color: 'Dark Blue / Black', hex: '#3b82f6', element: 'Earth', dir: 'North-East' },
+      9: { name: 'Mars (Mangal)', color: 'Red / Maroon', hex: '#ef4444', element: 'Fire', dir: 'South' }
+    };
+
+    const FRIENDS = {
+      1: { friends: [1,2,3,5,9], neutral: [4,7], enemies: [6,8] },
+      2: { friends: [1,2,3,5], neutral: [6,7,8,9], enemies: [4] },
+      3: { friends: [1,2,3,5,7,9], neutral: [4,8], enemies: [6] },
+      4: { friends: [1,5,6,7,8], neutral: [3,9], enemies: [2] },
+      5: { friends: [1,2,3,5,6,7,8,9], neutral: [4], enemies: [] },
+      6: { friends: [1,4,5,6,7,8], neutral: [9], enemies: [2,3] },
+      7: { friends: [1,3,4,5,6], neutral: [2,8,9], enemies: [] },
+      8: { friends: [3,4,5,6,7], neutral: [8], enemies: [1,2,9] },
+      9: { friends: [1,2,3,5], neutral: [6,7,9], enemies: [4,8] }
+    };
+
+    const MULANK_TRAITS = {
+      1: { title: 'The Leader & Pioneer', strengths: 'Independent, ambitious, original thinker, natural authority, decisive.', watchout: 'Stubbornness, impatience, reluctance to delegate.', career: 'Management, entrepreneurship, government, tech leadership.' },
+      2: { title: 'The Diplomat & Intuitive', strengths: 'Empathetic, cooperative, imaginative, calm mediator, detail-aware.', watchout: 'Overthinking, mood swings, indecisiveness under pressure.', career: 'Advisory, design, psychology, finance, partnerships.' },
+      3: { title: 'The Creator & Mentor', strengths: 'Expressive, optimistic, wise, strong teaching and communication skills.', watchout: 'Scattered focus, overpromising, sensitivity to criticism.', career: 'Teaching, consulting, media, software architecture, law.' },
+      4: { title: 'The Builder & Strategist', strengths: 'Practical, disciplined, unconventional problem-solver, hard-working.', watchout: 'Rigidity, sudden disruptions, tendency to over-control.', career: 'Engineering, operations, analytics, real estate, research.' },
+      5: { title: 'The Communicator & Adapter', strengths: 'Versatile, quick learner, commercial mindset, energetic, balanced.', watchout: 'Restlessness, boredom with routine, impulsive decisions.', career: 'Business, trading, marketing, sales, IT systems, travel.' },
+      6: { title: 'The Nurturer & Aesthete', strengths: 'Responsible, family-oriented, artistic, charming, luxury-loving.', watchout: 'People-pleasing, over-spending, perfectionism in relationships.', career: 'Design, hospitality, healthcare, wealth management, arts.' },
+      7: { title: 'The Seeker & Analyst', strengths: 'Deep thinker, spiritual, research-driven, perceptive, intuitive.', watchout: 'Over-isolation, skepticism, restlessness in mundane tasks.', career: 'Data science, research, occult/numerology, coding, auditing.' },
+      8: { title: 'The Executive & Karma-Bearer', strengths: 'Resilient, organized, justice-oriented, capable of large-scale wealth.', watchout: 'Delays, heavy responsibilities, appearing overly serious.', career: 'Corporate leadership, law, manufacturing, real estate, banking.' },
+      9: { title: 'The Humanitarian & Warrior', strengths: 'Courageous, compassionate, energetic, protective, driven by purpose.', watchout: 'Quick temper, emotional extremes, burning out for others.', career: 'Defense, medicine, sports, social impact, engineering.' }
+    };
+
+    const DAY_TRAITS = {
+      1: 'Pure solar drive—prefers starting fresh and leading from the front.',
+      2: 'Gentle and receptive—thrives in partnerships and supportive roles.',
+      3: 'Creative communicator—draws energy from learning and sharing ideas.',
+      4: 'Structured and inventive—builds lasting systems step by step.',
+      5: 'Quick-witted and adaptable—handles change and multitasking smoothly.',
+      6: 'Warm and tasteful—values harmony, comfort, and reliable commitments.',
+      7: 'Reflective and intuitive—learns best through research and solitude.',
+      8: 'Ambitious and enduring—gains strength through patience and discipline.',
+      9: 'Passionate and generous—driven to protect and uplift others.',
+      10: 'Self-made leader (1+0)—solar confidence amplified by fresh cycles.',
+      11: 'Master intuition (1+1)—sensitive, visionary, and creatively intense.',
+      12: 'Expressive diplomat (1+2)—blends leadership with warmth and charm.',
+      13: 'Transformative builder (1+3)—sharp logic paired with adaptability.',
+      14: 'Magnetic communicator (1+4)—fast mind with a strong appetite for freedom.',
+      15: 'Artistic provider (1+5)—draws people in with grace and practicality.',
+      16: 'Spiritual analyst (1+6)—sharp discernment; grows through inner clarity.',
+      17: 'Material strategist (1+7)—resilient, resourceful, and goal-focused.',
+      18: 'Dynamic reformer (1+8)—strong will; channels energy best into big goals.',
+      19: 'Independent pioneer (1+9)—high initiative and strong karmic momentum.',
+      20: 'Deeply empathetic (2+0)—collaborative, intuitive, and peace-loving.',
+      21: 'Social optimist (2+1)—charismatic, articulate, and naturally encouraging.',
+      22: 'Master builder (2+2)—capable of turning practical plans into big reality.',
+      23: 'Royal Star of the Lion (2+3)—agile intellect, communication luck, and versatility.',
+      24: 'Balanced caretaker (2+4)—reliable, diplomatic, and family-centered.',
+      25: 'Perceptive scholar (2+5)—analytical mind guided by strong intuition.',
+      26: 'Practical executive (2+6)—strong sense of fairness and financial duty.',
+      27: 'Idealistic mentor (2+7)—courageous thinker with a compassionate streak.',
+      28: 'Resilient initiator (2+8)—combines ambition with strong cooperative skill.',
+      29: 'Inspired visionary (2+9)—vivid imagination and emotional depth.',
+      30: 'Joyful creator (3+0)—expressive, imaginative, and naturally optimistic.',
+      31: 'Grounded innovator (3+1)—practical creativity with steady follow-through.'
+    };
+
+    const MONTH_TRAITS = {
+      1: { name: 'January', theme: 'Discipline & New Beginnings', desc: 'Goal-oriented, steady under pressure, and prefers building long-term security.' },
+      2: { name: 'February', theme: 'Originality & Compassion', desc: 'Independent thinker who balances progressive ideas with quiet empathy.' },
+      3: { name: 'March', theme: 'Imagination & Intuition', desc: 'Creative, perceptive, and emotionally attuned to people and environments.' },
+      4: { name: 'April', theme: 'Action & Initiative', desc: 'Energetic, direct, and eager to turn ideas into tangible momentum.' },
+      5: { name: 'May', theme: 'Stability & Curiosity', desc: 'Values comfort and reliability while staying mentally agile and resourceful.' },
+      6: { name: 'June', theme: 'Communication & Adaptability', desc: 'Articulate, socially sharp, and thrives on variety and intellectual exchange.' },
+      7: { name: 'July', theme: 'Family & Depth', desc: 'Protective, deeply intuitive, and motivated by emotional meaning and trust.' },
+      8: { name: 'August', theme: 'Confidence & Authority', desc: 'Generous, courageous, and drawn toward visible leadership and self-expression.' },
+      9: { name: 'September', theme: 'Precision & Service', desc: 'Analytical, detail-focused, and naturally skilled at organizing complex tasks.' },
+      10: { name: 'October', theme: 'Balance & Diplomacy', desc: 'Fair-minded, charming, and instinctively seeks harmony in relationships.' },
+      11: { name: 'November', theme: 'Intensity & Insight', desc: 'Resourceful, focused, and capable of deep transformation and resilience.' },
+      12: { name: 'December', theme: 'Wisdom & Vision', desc: 'Optimistic, broad-minded, and energized by learning, travel, and big ideas.' }
+    };
+
+    const REMEDIES = {
+      1: { title: 'Strengthen Sun (1) — Career & Confidence', tip: 'Offer water to the rising Sun, keep a small fountain or water element in the North, wear gold/orange tones on Sundays.' },
+      2: { title: 'Strengthen Moon (2) — Peace & Partnerships', tip: 'Keep a silver glass for drinking water, avoid wasting water, honor mother/elders, place white/cream accents in the South-West.' },
+      3: { title: 'Strengthen Jupiter (3) — Wisdom & Growth', tip: 'Wear yellow/saffron on Thursdays, keep a small wooden object or plant in the East, respect mentors and teachers.' },
+      4: { title: 'Strengthen Rahu (4) — Discipline & Wealth', tip: 'Keep the South-East clutter-free, wear a Tulsi mala or wooden bracelet, build strict daily routines.' },
+      5: { title: 'Strengthen Mercury (5) — Balance & Stability', tip: 'Spend time near greenery, wear green on Wednesdays, keep the center of the home open and bright.' },
+      6: { title: 'Strengthen Venus (6) — Luxury & Harmony', tip: 'Wear a metallic watch (silver/gold strap), use pleasant fragrances, keep the North-West clean and well-lit.' },
+      7: { title: 'Strengthen Ketu (7) — Clarity & Intuition', tip: 'Journal or meditate briefly each day, donate food to stray dogs, keep a silver/metallic item in the West.' },
+      8: { title: 'Strengthen Saturn (8) — Finance & Patience', tip: 'Help laborers or elderly people on Saturdays, maintain clean footwear, stay consistent with long-term saving habits.' },
+      9: { title: 'Strengthen Mars (9) — Energy & Recognition', tip: 'Wear a red thread on the right wrist, exercise regularly, keep a bright warm light in the South direction.' }
+    };
+
+    const LOSHU_ORDER = [4, 9, 2, 3, 5, 7, 8, 1, 6];
+    const PLANES = [
+      { name: 'Thought Plane (Mental)', nums: [4, 9, 2] },
+      { name: 'Will Plane (Emotional)', nums: [3, 5, 7] },
+      { name: 'Action Plane (Practical)', nums: [8, 1, 6] },
+      { name: 'Raj Yog 1 (Golden Plane)', nums: [4, 5, 6] },
+      { name: 'Raj Yog 2 (Silver Plane)', nums: [2, 5, 8] },
+      { name: 'Determination Plane', nums: [1, 5, 9] }
+    ];
+
+    let currentDriver = 2;
+    let currentConductor = 6;
+
+    function reduceDigit(n) {
+      let num = Math.abs(Number(n) || 0);
+      while (num > 9) {
+        num = String(num).split('').reduce((a, b) => a + Number(b), 0);
+      }
+      return num || 1;
+    }
+
+    function calcKua(year, gender) {
+      const sumYear = reduceDigit(year);
+      if (gender === 'male') {
+        let k = 11 - sumYear;
+        if (k === 5) k = 2;
+        return reduceDigit(k);
+      }
+      let k = 4 + sumYear;
+      if (k === 5) k = 8;
+      return reduceDigit(k);
+    }
+
+    function calcChaldean(str) {
+      const clean = String(str || '').toUpperCase().replace(/[^A-Z]/g, '');
+      const letters = [];
+      let total = 0;
+      for (const ch of clean) {
+        const val = CHALDEAN[ch] || 0;
+        total += val;
+        letters.push({ ch, val });
+      }
+      return { clean, letters, total, single: total ? reduceDigit(total) : 0 };
+    }
+
+    function relationLabel(a, b) {
+      const rule = FRIENDS[a] || FRIENDS[5];
+      if (rule.friends.includes(b)) return { text: 'Friendly', cls: 'green' };
+      if (rule.enemies.includes(b)) return { text: 'Challenging', cls: 'red' };
+      return { text: 'Neutral', cls: 'amber' };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadSample(n) {
+      const nameEl = document.getElementById('fullName');
+      const dobEl = document.getElementById('dob');
+      const genderEl = document.getElementById('gender');
+      if (!nameEl || !dobEl || !genderEl) return;
+
+      if (n === 1) {
+        nameEl.value = 'Vaibhav Gaikwad';
+        dobEl.value = '1987-12-20';
+        genderEl.value = 'male';
+      } else {
+        nameEl.value = 'Yatharth Gaikwad';
+        dobEl.value = '2026-11-21';
+        genderEl.value = 'male';
+      }
+      analyze();
+    }
+
+    function updateTestName() {
+      const el = document.getElementById('testName');
+      const out = document.getElementById('testNameResult');
+      if (!el || !out) return;
+      const d = calcChaldean(el.value);
+      if (!d.single) {
+        out.textContent = 'Enter letters to test compound & single Chaldean numbers.';
         return;
       }
-
-      const [yyyy, mm, dd] = dobVal.split('-').map(Number);
-      currentDriver = reduceDigit(dd);
-      const allDigits = `${dd}${mm}${yyyy}`.split('').map(Number).filter(d => d >= 1 && d <= 9);
-      currentConductor = reduceDigit(allDigits.reduce((a, b) => a + b, 0));
-
-      const nameData = calcChaldean(fullName);
-      const dcRel = relationLabel(currentDriver, currentConductor);
-
-      results.innerHTML = `
-        <div class="kpi-grid">
-          <div class="kpi"><div class="num">${currentDriver}</div><div class="lbl">Driver</div><div class="sub">${PLANETS[currentDriver].name}</div></div>
-          <div class="kpi"><div class="num">${currentConductor}</div><div class="lbl">Conductor</div><div class="sub">${PLANETS[currentConductor].name}</div></div>
-          <div class="kpi"><div class="num">${nameData.total || '—'}</div><div class="lbl">Chaldean Total</div><div class="sub">Single: ${nameData.single || '—'}</div></div>
-        </div>
-        <div class="card">
-          <h2>Chart Summary <span class="badge ${dcRel.cls}">${dcRel.text}</span></h2>
-          <p><strong>Name:</strong> ${fullName || '—'} | <strong>DOB:</strong> ${dobVal} | <strong>Gender:</strong> ${gender}</p>
-          <label for="testName" style="margin-top:12px;">Live Name Correction Tester</label>
-          <input id="testName" type="text" value="${fullName.replace(/"/g, '&quot;')}" />
-          <div id="testNameResult" style="margin-top:8px;"></div>
-        </div>
-      `;
-
-      const testInput = document.getElementById('testName');
-      if (testInput) {
-        testInput.addEventListener('input', updateTestName);
-      }
-      updateTestName();
-    } catch (err) {
-      results.innerHTML = `<div class="card"><p style="color:#ef4444;">Error: ${err.message}</p></div>`;
+      const rD = relationLabel(d.single, currentDriver);
+      const rC = relationLabel(d.single, currentConductor);
+      out.innerHTML =
+        `Test Total: <strong>${d.total}</strong> → Single: <strong>${d.single}</strong> &nbsp; ` +
+        `<span class="badge ${rD.cls}">Driver: ${rD.text}</span> ` +
+        `<span class="badge ${rC.cls}">Conductor: ${rC.text}</span>`;
     }
-  }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('sample1Btn')?.addEventListener('click', () => loadSample(1));
-    document.getElementById('sample2Btn')?.addEventListener('click', () => loadSample(2));
-    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
-    document.getElementById('analyzeBtn')?.addEventListener('click', analyze);
-    analyze();
-  });
-</script>
+    function analyze() {
+      const results = document.getElementById('results');
+      if (!results) return;
+
+      try {
+        const fullName = (document.getElementById('fullName')?.value || '').trim();
+        const dobVal = document.getElementById('dob')?.value || '';
+        const gender = document.getElementById('gender')?.value || 'male';
+
+        if (!dobVal || !/^\d{4}-\d{2}-\d{2}$/.test(dobVal)) {
+          results.innerHTML = '<div class="card"><p>Please select a valid Date of Birth.</p></div>';
+          return;
+        }
+
+        const [yyyy, mm, dd] = dobVal.split('-').map(Number);
+        currentDriver = reduceDigit(dd);
+        const allDigits = `${dd}${mm}${yyyy}`.split('').map(Number);
+        currentConductor = reduceDigit(allDigits.reduce((a, b) => a + b, 0));
+        const kua = calcKua(yyyy, gender);
+
+        const counts = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0};
+        allDigits.forEach(d => { if (d >= 1 && d <= 9) counts[d]++; });
+        if (dd >= 10 && dd !== 20 && dd !== 30 && dd !== 10) counts[currentDriver]++;
+        counts[currentConductor]++;
+        counts[kua]++;
+
+        const missing = [1,2,3,4,5,6,7,8,9].filter(n => counts[n] === 0);
+        const present = [1,2,3,4,5,6,7,8,9].filter(n => counts[n] > 0);
+        const dcRel = relationLabel(currentDriver, currentConductor);
+
+        const prioritizedMissing = [...missing].sort((a, b) => {
+          const score = (x) =>
+            (FRIENDS[currentDriver].friends.includes(x) ? 2 : FRIENDS[currentDriver].neutral.includes(x) ? 1 : 0) +
+            (FRIENDS[currentConductor].friends.includes(x) ? 2 : FRIENDS[currentConductor].neutral.includes(x) ? 1 : 0);
+          return score(b) - score(a);
+        });
+
+        const nameData = calcChaldean(fullName);
+        const nameDriverRel = nameData.single ? relationLabel(nameData.single, currentDriver) : null;
+        const nameCondRel = nameData.single ? relationLabel(nameData.single, currentConductor) : null;
+        const activePlanes = PLANES.filter(p => p.nums.every(n => counts[n] > 0));
+        const bestNumbers = [1,2,3,4,5,6,7,8,9].filter(n =>
+          FRIENDS[currentDriver].friends.includes(n) && FRIENDS[currentConductor].friends.includes(n)
+        );
+
+        const safeName = escapeHtml(fullName);
+        const mTrait = MULANK_TRAITS[currentDriver];
+        const moTrait = MONTH_TRAITS[mm] || MONTH_TRAITS[1];
+
+        results.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi"><div class="num">${currentDriver}</div><div class="lbl">Driver (Mulank)</div><div class="sub">${PLANETS[currentDriver].name}</div></div>
+            <div class="kpi"><div class="num">${currentConductor}</div><div class="lbl">Conductor (Bhagyank)</div><div class="sub">${PLANETS[currentConductor].name}</div></div>
+            <div class="kpi"><div class="num">${kua}</div><div class="lbl">Kua Number</div><div class="sub">${PLANETS[kua].name}</div></div>
+            <div class="kpi"><div class="num">${nameData.total || '—'}</div><div class="lbl">Chaldean Name</div><div class="sub">Single: ${nameData.single || '—'}</div></div>
+          </div>
+
+          <div class="card">
+            <h2>Date-Specific Characteristics (${String(dd).padStart(2,'0')}-${String(mm).padStart(2,'0')}-${yyyy}) <span class="badge ${dcRel.cls}">Driver–Conductor: ${dcRel.text}</span></h2>
+            <div class="two-col">
+              <div>
+                <div class="trait-box">
+                  <h4>Mulank ${currentDriver}: ${mTrait.title}</h4>
+                  <p><strong>Strengths:</strong> ${mTrait.strengths}</p>
+                  <p><strong>Watch out:</strong> ${mTrait.watchout}</p>
+                  <p><strong>Best-fit fields:</strong> ${mTrait.career}</p>
+                </div>
+                <div class="trait-box" style="border-left-color: var(--blue);">
+                  <h4 style="color: var(--blue);">Exact Birth Day (${dd}) Nuance</h4>
+                  <p>${DAY_TRAITS[dd] || 'Balanced personal expression.'}</p>
+                </div>
+              </div>
+              <div>
+                <div class="trait-box" style="border-left-color: var(--green);">
+                  <h4 style="color: var(--green);">${moTrait.name} Energy — ${moTrait.theme}</h4>
+                  <p>${moTrait.desc}</p>
+                </div>
+                <div class="trait-box" style="border-left-color: #a78bfa;">
+                  <h4 style="color: #a78bfa;">Lucky Colors & Friendly Numbers</h4>
+                  <p><strong>Best Numbers:</strong> ${bestNumbers.map(n => `<span class="badge green">${n}</span>`).join('') || 'None shared'}</p>
+                  <p style="margin-top:6px;">
+                    <strong>Colors:</strong>
+                    <span class="color-dot" style="background:${PLANETS[currentDriver].hex}"></span>${PLANETS[currentDriver].color} (Driver) &nbsp;
+                    <span class="color-dot" style="background:${PLANETS[currentConductor].hex}"></span>${PLANETS[currentConductor].color} (Conductor)
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h2>3×3 Lo Shu Grid</h2>
+              <div class="loshu-grid">
+                ${LOSHU_ORDER.map(n => {
+                  const c = counts[n];
+                  return `<div class="cell ${c > 0 ? 'present' : 'missing'}">
+                    <div class="digits">${c > 0 ? String(n).repeat(c) : '—'}</div>
+                    <div class="planet">${n} • ${PLANETS[n].name.split(' ')[0]}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+              <p style="font-size:0.86rem; color:var(--muted); text-align:center;">
+                Present: ${present.join(', ')} &nbsp;|&nbsp; Missing: ${missing.length ? missing.join(', ') : 'None!'}
+              </p>
+              <h3>Active Planes & Raj Yogs</h3>
+              <div>
+                ${activePlanes.length
+                  ? activePlanes.map(p => `<span class="badge green">${p.name}</span>`).join('')
+                  : '<span class="badge amber">No complete 3-digit plane formed yet</span>'}
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Chaldean Name Analysis</h2>
+              <p style="font-size:0.9rem;">
+                <strong>${safeName || 'No name entered'}</strong> → Compound: <strong>${nameData.total}</strong> | Single: <strong>${nameData.single}</strong>
+              </p>
+              ${nameData.single ? `
+                <div style="margin:6px 0;">
+                  <span class="badge ${nameDriverRel.cls}">vs Driver ${currentDriver}: ${nameDriverRel.text}</span>
+                  <span class="badge ${nameCondRel.cls}">vs Conductor ${currentConductor}: ${nameCondRel.text}</span>
+                </div>
+              ` : ''}
+              <div class="letter-strip">
+                ${nameData.letters.map(l => `<div class="letter-box"><div class="ch">${l.ch}</div><div class="val">${l.val}</div></div>`).join('')}
+              </div>
+              <h3>Live Name Correction Tester</h3>
+              <p style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">
+                Try adding/changing a letter to hit your ideal single digit (${bestNumbers.join(' or ') || '5'}).
+              </p>
+              <input id="testName" type="text" value="${safeName}" />
+              <div id="testNameResult" style="margin-top:8px; font-size:0.9rem;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Prioritized Missing Number Remedies</h2>
+            ${prioritizedMissing.length ? `
+              <table>
+                <thead>
+                  <tr>
+                    <th>Priority</th>
+                    <th>Missing #</th>
+                    <th>Compatibility</th>
+                    <th>Actionable Remedy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${prioritizedMissing.map((n, idx) => {
+                    const rD = relationLabel(n, currentDriver);
+                    const rC = relationLabel(n, currentConductor);
+                    const pLabel = idx === 0 ? 'High' : idx === 1 ? 'Medium' : 'Standard';
+                    const pCls = idx === 0 ? 'green' : idx === 1 ? 'amber' : 'blue';
+                    return `<tr>
+                      <td><span class="badge ${pCls}">${pLabel}</span></td>
+                      <td><strong>${n}</strong> (${PLANETS[n].name.split(' ')[0]})</td>
+                      <td><span class="badge ${rD.cls}">D:${rD.text}</span> <span class="badge ${rC.cls}">C:${rC.text}</span></td>
+                      <td><strong>${REMEDIES[n].title}:</strong> ${REMEDIES[n].tip}</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            ` : '<p class="badge green">All 9 digits are present in this Lo Shu Grid!</p>'}
+          </div>
+        `;
+
+        const testInput = document.getElementById('testName');
+        if (testInput) {
+          testInput.addEventListener('input', updateTestName);
+        }
+        updateTestName();
+      } catch (err) {
+        results.innerHTML = `<div class="card"><p style="color:#ef4444;">Error: ${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('sample1Btn')?.addEventListener('click', () => loadSample(1));
+      document.getElementById('sample2Btn')?.addEventListener('click', () => loadSample(2));
+      document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+      document.getElementById('analyzeBtn')?.addEventListener('click', analyze);
+      analyze();
+    });
+  </script>
+</body>
+</html>
